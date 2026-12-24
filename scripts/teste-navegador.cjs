@@ -1,4 +1,5 @@
 // Fluxo completo no Chromium, só contra o ambiente local:
+//   criar .env.production.local com VITE_SUPABASE_URL=http://127.0.0.1:54320 (.env.local NÃO vale);
 //   scripts/local/banco.sh; node scripts/local/servidor.mjs &; npm run build; npx vite preview --port 4173 &
 //   node scripts/teste-navegador.cjs <pasta-das-capturas>
 // Contra o Supabase (apaga os dados no fim; nunca durante a festa): npm run build e preview, depois
@@ -40,6 +41,10 @@ function video(png, arquivo) {
 }
 
 ;(async () => {
+  // trava: sem credenciais de teste remoto, o app compilado não pode apontar para o Supabase real
+  if (!remoto && fs.readdirSync('dist/assets').some((f) => fs.readFileSync(`dist/assets/${f}`, 'utf8').includes('lsiycjsucylpujhcvnec'))) {
+    throw new Error('O build aponta para o banco real. Crie .env.production.local apontando para o servidor local e compile de novo.')
+  }
   const navegador = await chromium.launch({ proxy })
   const abrir = async (opcoes = {}) => {
     const ctx = await navegador.newContext({ ...tela, ...opcoes })
@@ -92,12 +97,11 @@ function video(png, arquivo) {
   await adm.getByText('E-mail ou senha errados.').waitFor()
   await adm.getByLabel('Senha').fill(SENHA)
   await botao(adm, 'Entrar').click()
-  await adm.getByLabel('Presente').waitFor()
+  await adm.locator('.seletor').waitFor()
   ok('login do organizador')
 
-  const vender = async (presente, comprador, valor) => {
+  const vender = async (comprador, valor) => {
     await adm.locator('.abas button', { hasText: 'Vender' }).click()
-    await adm.getByLabel('Presente').fill(presente)
     await adm.locator('.seletor').click()
     await adm.locator('.folha li button', { hasText: comprador }).click()
     await adm.getByLabel('Valor em reais').fill(String(valor))
@@ -110,7 +114,7 @@ function video(png, arquivo) {
   }
   const fecharFolha = () => adm.locator('.folha header button').click()
 
-  const v1 = await vender('Cesta de chocolates', 'Maria', 120)
+  const v1 = await vender('Maria', 120)
   assert.match(v1.url, /^http:\/\/localhost:4173\/pagar\/[0-9a-f-]{36}\?c=\d{4}$/)
   assert.ok(v1.url.endsWith(v1.codigo))
   await foto(adm, 'admin-qr')
@@ -128,7 +132,7 @@ function video(png, arquivo) {
   await saldo(maria, 120)
   await foto(maria, 'conferir')
   await botao(maria, 'Pagar R$ 120').dblclick()
-  await maria.getByText('Cesta de chocolates é seu.').waitFor()
+  await maria.getByText('Presente 1 é seu.').waitFor()
   await foto(maria, 'pago')
   await maria.getByText('Saldo agora: R$ 380').waitFor()
   await adm.locator('.folha .selo').waitFor({ timeout: 15000 })
@@ -150,7 +154,7 @@ function video(png, arquivo) {
   ok('sem internet mantém o saldo na tela e volta sozinho')
 
   // câmera sem permissão -> código
-  const v2 = await vender('Panetone', 'João', 80)
+  const v2 = await vender('João', 80)
   await fecharFolha()
   await botao(joao, 'Pagar').click()
   await joao.getByText('Não deu para abrir a câmera').waitFor({ timeout: 15000 })
@@ -158,10 +162,10 @@ function video(png, arquivo) {
   await joao.getByLabel('Ou digite o código').fill(v2.codigo)
   await botao(joao, 'Continuar').click()
   await botao(joao, 'Pagar R$ 80').click()
-  await joao.getByText('Panetone é seu.').waitFor()
+  await joao.getByText('Presente 2 é seu.').waitFor()
   ok('sem câmera, pagou digitando o código')
 
-  const v3 = await vender('Vinho', 'João', 50)
+  const v3 = await vender('João', 50)
   await ana.goto(`${BASE}/pagar/${v3.codigo}`)
   await ana.getByText('Essa venda é de outra pessoa.').waitFor()
   ok('outra pessoa não consegue pagar')
@@ -175,13 +179,13 @@ function video(png, arquivo) {
   await botao(cam, 'Pagar').click()
   await botao(cam, 'Pagar R$ 50').waitFor({ timeout: 20000 })
   await botao(cam, 'Pagar R$ 50').click()
-  await cam.getByText('Vinho é seu.').waitFor()
+  await cam.getByText('Presente 3 é seu.').waitFor()
   await comCamera.close()
   ok('câmera leu o QR e pagou')
   await fecharFolha()
 
   // cancelar na cara do comprador
-  const v4 = await vender('Meia', 'Ana', 10)
+  const v4 = await vender('Ana', 10)
   await ana.goto(v4.url)
   await botao(ana, 'Pagar R$ 10').waitFor()
   await botao(adm, 'Cancelar venda').click()
@@ -193,9 +197,9 @@ function video(png, arquivo) {
   await adm.locator('.lista li', { hasText: 'Ana Beatriz' }).locator('b', { hasText: 'R$ 500' }).waitFor()
   await foto(adm, 'ranking')
   await adm.locator('.abas button', { hasText: 'Histórico' }).click()
-  await adm.locator('li.venda', { hasText: 'Cesta' }).getByRole('button', { name: 'Desfazer' }).click()
+  await adm.locator('li.venda', { hasText: 'Presente 1' }).getByRole('button', { name: 'Desfazer' }).click()
   await adm.locator('.folha').getByRole('button', { name: 'Desfazer' }).click()
-  await adm.locator('li.venda', { hasText: 'Cesta' }).getByText('Desfeita').waitFor()
+  await adm.locator('li.venda', { hasText: 'Presente 1' }).getByText('Desfeita').waitFor()
   await foto(adm, 'historico')
   await maria.goto(BASE)
   await saldo(maria, 500)

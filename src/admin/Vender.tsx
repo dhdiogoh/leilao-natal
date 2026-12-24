@@ -6,13 +6,12 @@ import { Botao, Campo, Etiqueta, Folha, reais } from '../ui/ui'
 import type { Ferramentas } from './AdminApp'
 
 export function Vender({ painel, ocupado, acao, confirmar }: Ferramentas) {
-  const [presente, setPresente] = useState('')
   const [comprador, setComprador] = useState('')
   const [busca, setBusca] = useState('')
   const [valor, setValor] = useState('')
   const [escolhendo, setEscolhendo] = useState(false)
   const [aberta, setAberta] = useState<string | null>(null)
-  const tentativa = useRef({ chave: '', id: '' })
+  const tentativa = useRef({ chave: '', id: '', presente: '' })
 
   const pendentes = painel.vendas.filter((v) => v.status === 'pendente')
   const livre = (id: string, saldo: number) =>
@@ -20,19 +19,20 @@ export function Vender({ painel, ocupado, acao, confirmar }: Ferramentas) {
   const pessoa = painel.participantes.find((p) => p.id === comprador)
   const numero = Number(valor)
   const passou = !!pessoa && numero > livre(pessoa.id, pessoa.saldo)
-  const pronto = !!presente.trim() && !!pessoa && numero > 0 && !passou
+  const pronto = !!pessoa && numero > 0 && !passou
+  // o presente é surpresa: a venda só leva um número
+  const proximo = `Presente ${painel.vendas.length + 1}`
   const venda = painel.vendas.find((v) => v.id === aberta)
 
   const criar = async (direto: boolean) => {
     if (!pronto) return
-    if (direto && !(await confirmar({ titulo: 'Debitar direto', texto: `Tirar ${reais(numero)} de ${pessoa.nome} por ${presente.trim()}?`, botao: 'Debitar' }))) return
+    if (direto && !(await confirmar({ titulo: 'Debitar direto', texto: `Tirar ${reais(numero)} de ${pessoa.nome} pelo ${proximo}?`, botao: 'Debitar' }))) return
     // mesmo pedido repetido usa o mesmo id e nunca vira duas vendas
-    const chave = JSON.stringify([presente, comprador, numero, direto])
-    if (tentativa.current.chave !== chave) tentativa.current = { chave, id: uuid() }
-    const { id } = tentativa.current
+    const chave = JSON.stringify([comprador, numero, direto])
+    if (tentativa.current.chave !== chave) tentativa.current = { chave, id: uuid(), presente: proximo }
+    const { id, presente } = tentativa.current
     if (await acao(() => admin.criarVenda(id, presente, comprador, numero, direto))) {
-      tentativa.current = { chave: '', id: '' }
-      setPresente('')
+      tentativa.current = { chave: '', id: '', presente: '' }
       setComprador('')
       setValor('')
       setAberta(id)
@@ -51,7 +51,6 @@ export function Vender({ painel, ocupado, acao, confirmar }: Ferramentas) {
   return (
     <>
       <form className="cartao" onSubmit={enviar}>
-        <Campo rotulo="Presente" value={presente} maxLength={60} autoCapitalize="sentences" onChange={(e) => setPresente(e.target.value)} />
         <div className="campo">
           <span>Comprador</span>
           <button type="button" className="seletor" onClick={() => { setBusca(''); setEscolhendo(true) }}>

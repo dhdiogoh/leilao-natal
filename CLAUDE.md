@@ -247,7 +247,7 @@ Cuidados de implementação:
 4. Recuperar: "Já entrei antes" na tela inicial, pede o código do Marquinhos.
 
 **Admin** (quatro abas embaixo)
-1. Vender: presente, comprador com busca, valor. Ações "Gerar QR" e "Debitar direto". Depois, tela do QR que muda sozinha para "Pago". Lista de pendentes para reabrir o QR ou cancelar.
+1. Vender: comprador com busca e valor. O presente é surpresa, então não se digita: o front envia `Presente N`. Ações "Gerar QR" e "Debitar direto". Depois, tela do QR que muda sozinha para "Pago". Lista de pendentes para reabrir o QR ou cancelar.
 2. Ranking: pessoas por saldo. Tocar abre folha com renomear, recuperar acesso e remover. Botão para cadastrar quem está sem celular.
 3. Histórico: todas as vendas com estado e hora. Desfazer nas pagas.
 4. Ajustes: link e QR de convite, entrada aberta ou fechada, valor inicial, zerar tudo, sair.
