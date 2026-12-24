@@ -175,7 +175,7 @@ Repetir `admin_debitar`, `admin_cancelar`, `admin_desfazer` ou `admin_remover` q
 
 Internas, sem grant: `_travar()`, `_avisar()`, `_exigir_admin()`, `_normalizar(text)`, `_hash(text)`, `_cobrar(venda, direto)`. `pagar`, `admin_debitar` e a venda direta usam o mesmo `_cobrar`.
 
-Códigos de erro: `NOME_INVALIDO`, `NOME_EM_USO`, `ENTRADA_FECHADA`, `PARTICIPANTE_NAO_ENCONTRADO`, `VENDA_NAO_ENCONTRADA`, `VENDA_DE_OUTRA_PESSOA`, `VENDA_CANCELADA`, `VENDA_DESFEITA`, `VENDA_NAO_PENDENTE`, `VENDA_NAO_PAGA`, `VALOR_INVALIDO`, `SALDO_INSUFICIENTE`, `JA_HOUVE_VENDA`, `TEM_VENDAS`, `CODIGO_INVALIDO`, `CONFIRMACAO_INVALIDA`, `NAO_AUTORIZADO`.
+Códigos de erro: `NOME_INVALIDO`, `NOME_EM_USO`, `ENTRADA_FECHADA`, `PARTICIPANTE_NAO_ENCONTRADO`, `VENDA_NAO_ENCONTRADA`, `VENDA_DE_OUTRA_PESSOA`, `VENDA_CANCELADA`, `VENDA_DESFEITA`, `VENDA_NAO_PENDENTE`, `VENDA_NAO_PAGA`, `PRESENTE_INVALIDO`, `VALOR_INVALIDO`, `SALDO_INSUFICIENTE`, `JA_HOUVE_VENDA`, `TEM_VENDAS`, `CODIGO_INVALIDO`, `CONFIRMACAO_INVALIDA`, `NAO_AUTORIZADO`.
 
 Referência do pagamento:
 
