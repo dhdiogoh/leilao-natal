@@ -15,11 +15,10 @@ Prioridade, nesta ordem: não dar erro na hora, dinheiro sempre certo, simples d
 
 ## Supabase
 
-- Usar só o conector com rótulo **Diogo** (`mcp__Supabase_b05d4521__*`). Existe outro conector Supabase: não usar.
-- Organização: "Diogo Henrique's projects", id `vercel_icfg_WWOUUcrZZgw6QsPebkwfeZ3l`.
-- Criar projeto novo `leilao-natal`, região `sa-east-1`, custo zero. Se o custo não for zero ou a criação for recusada, parar e avisar.
-- **Nunca tocar no projeto `database-forms`** nem em outro existente. Conferir o `project_id` antes de cada escrita.
+- Projeto `leilao-natal`, ref `lsiycjsucylpujhcvnec`, região `sa-east-1`, plano grátis, organização "Pessoal" (conector com rótulo **Diogo - Pessoal**).
+- **Nunca tocar em outro projeto** (`Casamento`, `site-pessoal-dev`, `database-forms`). Conferir o `project_id` antes de cada escrita.
 - Todo SQL de estrutura fica em `supabase/migrations/` e é aplicado com `apply_migration`, com conteúdo idêntico.
+- O banco foi entregue vazio e sem nenhum organizador. `scripts/teste-fluxo.mjs` e o teste de navegador apagam os dados: nunca rodar durante a festa.
 
 ## Stack
 
@@ -294,7 +293,7 @@ Tom: "Pago. O Panetone é seu." em vez de "Transação concluída com sucesso". 
 
 ## Ordem de execução
 
-1. Criar o projeto no Supabase e esperar `ACTIVE_HEALTHY`.
+1. Projeto criado.
 2. Liberar a rede da sessão num pedido só: gerenciadores de pacote (npm) e `<ref>.supabase.co`. Até ser aprovado, `npm install` e os testes contra o banco não rodam. Consultar `get_environment` antes.
 3. Migration, permissões, `get_advisors`.
 4. `scripts/teste-fluxo.mjs` passando, antes de fazer tela.

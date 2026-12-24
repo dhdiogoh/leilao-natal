@@ -1,6 +1,8 @@
 // Fluxo completo no Chromium, só contra o ambiente local:
 //   scripts/local/banco.sh; node scripts/local/servidor.mjs &; npm run build; npx vite preview --port 4173 &
 //   node scripts/teste-navegador.cjs <pasta-das-capturas>
+// Contra o Supabase (apaga os dados no fim; nunca durante a festa): npm run build e preview, depois
+//   ADMIN_EMAIL=.. ADMIN_SENHA=.. node scripts/teste-navegador.cjs <pasta>
 const { chromium } = require('playwright')
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
@@ -9,6 +11,11 @@ const jsQR = require('jsqr')
 
 const BASE = 'http://localhost:4173'
 const FOTOS = process.argv[2] ?? '/tmp'
+const EMAIL = process.env.ADMIN_EMAIL ?? 'admin@teste.local'
+const SENHA = process.env.ADMIN_SENHA ?? 'senha-local'
+const remoto = !!process.env.ADMIN_EMAIL
+const proxy = process.env.HTTPS_PROXY ? { server: process.env.HTTPS_PROXY, bypass: 'localhost,127.0.0.1' } : undefined
+const avisos = []
 const tela = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 }
 const erros = []
 const ok = (t) => console.log('ok  ', t)
@@ -33,11 +40,12 @@ function video(png, arquivo) {
 }
 
 ;(async () => {
-  const navegador = await chromium.launch()
+  const navegador = await chromium.launch({ proxy })
   const abrir = async (opcoes = {}) => {
     const ctx = await navegador.newContext({ ...tela, ...opcoes })
     const page = await ctx.newPage()
     page.on('pageerror', (e) => erros.push(e.message))
+    page.on('websocket', (ws) => ws.on('framereceived', (f) => String(f.payload).includes('mudou') && avisos.push(1)))
     page.on('console', (m) => {
       // sem Realtime e testes de queda de rede geram erros esperados
       if (m.type() === 'error' && !/websocket|ERR_INTERNET_DISCONNECTED|status of 400/i.test(m.text())) erros.push(m.text())
@@ -78,11 +86,11 @@ function video(png, arquivo) {
 
   const adm = await abrir()
   await adm.goto(`${BASE}/admin`)
-  await adm.getByLabel('E-mail').fill('admin@teste.local')
+  await adm.getByLabel('E-mail').fill(EMAIL)
   await adm.getByLabel('Senha').fill('errada')
   await botao(adm, 'Entrar').click()
   await adm.getByText('E-mail ou senha errados.').waitFor()
-  await adm.getByLabel('Senha').fill('senha-local')
+  await adm.getByLabel('Senha').fill(SENHA)
   await botao(adm, 'Entrar').click()
   await adm.getByLabel('Presente').waitFor()
   ok('login do organizador')
@@ -160,7 +168,7 @@ function video(png, arquivo) {
 
   // câmera lendo o QR de verdade (vídeo falso)
   video(v3.png, `${FOTOS}/camera.y4m`)
-  const comCamera = await chromium.launch({ args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', `--use-file-for-fake-video-capture=${FOTOS}/camera.y4m`] })
+  const comCamera = await chromium.launch({ proxy, args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', `--use-file-for-fake-video-capture=${FOTOS}/camera.y4m`] })
   const cam = await (await comCamera.newContext({ ...tela, storageState: await joao.context().storageState(), permissions: ['camera'] })).newPage()
   cam.on('pageerror', (e) => erros.push(e.message))
   await cam.goto(BASE)
@@ -220,6 +228,11 @@ function video(png, arquivo) {
   await joao.goto(BASE)
   await joao.getByLabel('Seu nome').waitFor({ timeout: 20000 })
   ok('fechou a entrada e zerou tudo')
+
+  if (remoto) {
+    assert.ok(avisos.length > 0, 'Realtime não chegou')
+    ok(`tempo real funcionando (${avisos.length} avisos recebidos)`)
+  }
 
   assert.deepEqual(erros, [])
   ok('console sem erros')
